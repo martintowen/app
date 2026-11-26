@@ -14,7 +14,12 @@
 - 技术方案：`docs/aday-技术方案.md`
 - 界面预览：`docs/aday-preview.jpg`
 
-## 打开与打包 APK（Android Studio）
+## 打包 APK 安装包
+
+### 方式一：GitHub Actions 云端自动打包（本地零环境依赖，推荐）
+本项目已内置 [build-apk.yml](.github/workflows/build-apk.yml) 工作流，支持读取 GitHub Secrets 中的正式签名密钥自动打包 `Release APK`（并支持 `v*` 标签自动发布到 GitHub Releases）。具体配置见 [docs/云端打包指南.md](docs/云端打包指南.md)。
+
+### 方式二：Android Studio 本地打包
 1. 安装并打开 **Android Studio**，选择 **Open**，打开本目录 `app`。
 2. 等待 Gradle Sync 自动下载依赖并完成同步（需正常访问 Google / Maven 仓库）。
 3. 连接打开了「USB 调试」的 Android 手机（或启动模拟器），点击顶部绿色运行按钮即可安装运行。
