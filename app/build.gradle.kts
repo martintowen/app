@@ -1,9 +1,40 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+val localKeystoreProps = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+val releaseStorePath: String? = System.getenv("ADAY_KEYSTORE_PATH")
+    ?: localKeystoreProps.getProperty("storeFile")
+val releaseStorePassword: String? = System.getenv("ADAY_KEYSTORE_PASSWORD")
+    ?: localKeystoreProps.getProperty("storePassword")
+val releaseKeyAlias: String? = System.getenv("ADAY_KEY_ALIAS")
+    ?: localKeystoreProps.getProperty("keyAlias")
+val releaseKeyPassword: String? = System.getenv("ADAY_KEY_PASSWORD")
+    ?: localKeystoreProps.getProperty("keyPassword")
+
+val releaseStoreFile = releaseStorePath
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?.takeIf { it.exists() }
+
+val hasReleaseSigning = releaseStoreFile != null &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
+val ciVersionCode = System.getenv("ADAY_VERSION_CODE")?.toIntOrNull() ?: 1
+val ciVersionName = System.getenv("ADAY_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
 android {
     namespace = "com.aday.app"
@@ -13,15 +44,29 @@ android {
         applicationId = "com.aday.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciVersionCode
+        versionName = ciVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
